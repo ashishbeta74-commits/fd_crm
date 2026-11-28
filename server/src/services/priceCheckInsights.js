@@ -29,6 +29,64 @@ function top(values, n = 8) {
 const LEAD = ['Same day', '1-2 days', '3-7 days', '8-30 days', '31+ days'];
 const leadBucket = (days) => (days <= 0 ? 0 : days <= 2 ? 1 : days <= 7 ? 2 : days <= 30 ? 3 : 4);
 
+const LEAD_DAYS = [[0, 0], [1, 2], [3, 7], [8, 30], [31, Infinity]];
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const EMPTY = { $in: ['', null] };
+const anyAirport = (field) => ({ $or: AIRPORTS.map(([rx]) => ({ [field]: rx })) });
+const notAirport = (field) => ({ $nor: AIRPORTS.map(([rx]) => ({ [field]: rx })) });
+/** The rows placeName() names `name`: an airport by its pattern, any other place by its leading text. */
+function placeIs(field, name) {
+  const airport = AIRPORTS.find(([, n]) => n === name);
+  if (airport) return { [field]: airport[0] };
+  return { $and: [{ [field]: new RegExp(`^\\s*${escapeRx(name)}\\s*( · |,|$)`) }, notAirport(field)] };
+}
+
+/**
+ * `?chart=<dimension>:<value>` (a click on a bar) -> the Mongo filter for exactly the rows that bar counts.
+ * Unknown dimension -> null (no filter).
+ */
+export function chartFilter(spec) {
+  const i = String(spec || '').indexOf(':');
+  if (i < 0) return null;
+  const dim = spec.slice(0, i);
+  const value = spec.slice(i + 1);
+  const v = (k) => `values.${k}`;
+  switch (dim) {
+    case 'day':
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) ? { [v('checkDate')]: new Date(`${value}T00:00:00Z`) } : null;
+    case 'hour':
+      return /^\d{1,2}$/.test(value) ? { [v('checkTime')]: new RegExp(`^0?${Number(value)}:`) } : null;
+    case 'pickup':
+      return placeIs(v('pickup'), value);
+    case 'dropoff':
+      return placeIs(v('dropoff'), value);
+    case 'airport': {
+      if (value === 'No airport') return { $and: [notAirport(v('pickup')), notAirport(v('dropoff'))] };
+      const airport = AIRPORTS.find(([, n]) => n === value);
+      if (!airport) return null;
+      // counted under the pickup airport when both ends are airports
+      return { $or: [{ [v('pickup')]: airport[0] }, { $and: [notAirport(v('pickup')), { [v('dropoff')]: airport[0] }] }] };
+    }
+    case 'trip':
+      return value === 'By the hour' ? { [v('trip')]: /hour/i } : value === 'Not recorded' ? { [v('trip')]: EMPTY } : { $and: [{ [v('trip')]: value }, { [v('trip')]: { $not: /hour/i } }] };
+    case 'car':
+      return { [v('carPicked')]: value === 'None picked' ? EMPTY : value };
+    case 'lead': {
+      const range = LEAD_DAYS[LEAD.indexOf(value)];
+      if (!range) return null;
+      const days = { $round: [{ $divide: [{ $subtract: [`$${v('rideDate')}`, `$${v('checkDate')}`] }, 86400000] }, 0] };
+      return { $expr: { $and: [{ $eq: [{ $type: `$${v('rideDate')}` }, 'date'] }, { $eq: [{ $type: `$${v('checkDate')}` }, 'date'] }, { $gte: [days, range[0]] }, ...(range[1] === Infinity ? [] : [{ $lte: [days, range[1]] }])] } };
+    }
+    case 'booked':
+      return { [v('booked')]: { $nin: ['', null, 'No'] } };
+    case 'phone':
+    case 'email':
+      return { [v(dim)]: { $nin: ['', null] } };
+    default:
+      return null;
+  }
+}
+
 /** rows: [{ values }] of the pricechecks workspace. */
 export function priceCheckInsights(rows) {
   const v = rows.map((r) => r.values || {});

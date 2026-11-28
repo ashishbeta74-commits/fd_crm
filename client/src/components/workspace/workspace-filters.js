@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { DownloadLink } from '@/components/download-link';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { chartLabel } from '@/components/workspace/price-check-charts';
 
 export const PAGE_SIZES = [25, 50, 100, 200];
 const DEFAULTS = { page: 1, limit: 50 };
@@ -19,7 +20,7 @@ const oneOf = (v, allowed, fallback) => (allowed.includes(v) ? v : fallback);
 
 /** Every query-string key that is a filter (search, date range, tab, missing, and the per-field `f.<key>` ones). */
 export function filterKeys(params) {
-  return Object.keys(params).filter((k) => k === 'q' || k === 'from' || k === 'to' || k === 'tab' || k === 'missing' || k === 'g' || k.startsWith('f.'));
+  return Object.keys(params).filter((k) => k === 'q' || k === 'from' || k === 'to' || k === 'tab' || k === 'missing' || k === 'g' || k === 'chart' || k.startsWith('f.'));
 }
 
 export function parseParams(sp) {
@@ -37,6 +38,8 @@ export function parseParams(sp) {
     // "Merge duplicates" on (one row per group), and one group's rows (a passenger's trips)
     group: oneOf(get('group'), ['1'], ''),
     g: get('g'),
+    // BMC Price Checks: a clicked chart bar, "<dimension>:<value>"
+    chart: get('chart'),
     page: page > 0 ? page : 1,
     limit: PAGE_SIZES.includes(limit) ? limit : DEFAULTS.limit,
     sort: get('sort'),
@@ -187,6 +190,15 @@ export function WorkspaceToolbar({ workspace, meta, params, setParams, clearFilt
           <DateBound label="from" value={params.from} onChange={(from) => setParams({ from })} />
           <DateBound label="to" value={params.to} onChange={(to) => setParams({ to })} />
         </div>
+      ) : null}
+      {params.chart ? (
+        <span className={cn('inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm', ACTIVE)}>
+          {chartLabel(params.chart)}
+          <span className="text-xs text-muted-foreground">· past rides included</span>
+          <button type="button" onClick={() => setParams({ chart: '' })} className="rounded-sm p-0.5 hover:bg-muted" aria-label="Remove the chart filter">
+            <X className="size-3.5" />
+          </button>
+        </span>
       ) : null}
       {activeCount ? (
         <Button variant="ghost" onClick={clearFilters}>

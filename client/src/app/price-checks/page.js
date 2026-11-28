@@ -10,9 +10,12 @@ export default function PriceChecksPage() {
     <>
       <PageHeader title="BMC Price Checks" description="Every price check on the BookMyCar website: who checked, the trip, the prices shown and whether they booked. Set the Follow-up as you reach out; filter by New, Booked?, phone / email or date." />
       <PriceCheckCharts />
-      <Suspense fallback={<WorkspaceViewFallback />}>
-        <WorkspaceView workspace="pricechecks" href="/price-checks" />
-      </Suspense>
+      {/* a click on a chart bar links here (#price-check-rows) with the table filtered to that bar */}
+      <div id="price-check-rows" className="scroll-mt-4">
+        <Suspense fallback={<WorkspaceViewFallback />}>
+          <WorkspaceView workspace="pricechecks" href="/price-checks" />
+        </Suspense>
+      </div>
     </>
   );
 }

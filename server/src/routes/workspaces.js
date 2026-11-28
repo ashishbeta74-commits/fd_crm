@@ -13,7 +13,7 @@ import { WORKSPACES, getWorkspace, publicWorkspace, rankOf } from '../workspaces
 import { autoSyncInfo } from '../services/sync.js';
 import { cleanCell, getSettings, mapHeaders, nextAutoId, nextRowKey, rememberDeleted, setSheet, syncWorkspace, typedValue } from '../services/workspaces.js';
 import { appendSheetRow, readTabHeaders } from '../services/sheetAppend.js';
-import { priceCheckInsights } from '../services/priceCheckInsights.js';
+import { chartFilter, priceCheckInsights } from '../services/priceCheckInsights.js';
 
 export const workspacesRouter = Router();
 
@@ -42,6 +42,8 @@ const baseQuery = z.object({
   tab: z.string().max(500).default(''),
   // one group of the workspace's `groupBy` (a passenger's trips)
   g: z.string().max(300).default(''),
+  // BMC Price Checks: a chart bar, "<dimension>:<value>" (services/priceCheckInsights.js chartFilter)
+  chart: z.string().max(300).default(''),
   sort: z.string().max(60).default(''),
   dir: z.enum(['asc', 'desc']).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -74,8 +76,11 @@ function buildFilter(ws, p, raw) {
     if (from || to) and.push({ [`values.${dateField}`]: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } });
   }
   if (p.missing === 'yes') and.push({ missingSince: { $ne: null } });
+  // a click on a BMC Price Checks chart bar: exactly the rows that bar counts, past rides included (the charts count them)
+  const chart = ws.key === 'pricechecks' && p.chart ? chartFilter(p.chart) : null;
+  if (chart) and.push(chart);
   // expired rows (e.g. a price check whose ride date is before today in New York) are left out everywhere; rows with no date stay
-  if (ws.expireField) and.push({ [`values.${ws.expireField}`]: { $not: { $lt: parseDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) } } });
+  if (ws.expireField && !chart) and.push({ [`values.${ws.expireField}`]: { $not: { $lt: parseDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) } } });
   if (p.g && ws.groupBy) and.push({ [`values.${ws.groupBy.field}`]: p.g });
   return { $and: and };
 }
