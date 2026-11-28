@@ -37,6 +37,8 @@ import { seedScripts } from './services/scripts.js';
 import { scriptsRouter } from './routes/scripts.js';
 import { mailInfo } from './services/mailer.js';
 import { authRouter } from './routes/auth.js';
+import { callsRouter } from './routes/calls.js';
+import { startCallSync } from './services/calls.js';
 import { loadSecret, requireAuth } from './lib/auth.js';
 import { seedUsers } from './services/users.js';
 
@@ -47,6 +49,7 @@ export function createApp() {
   startWriteback();
   startPush();
   startDailyReports();
+  startCallSync();
   startStageDateRepair();
   startChangeFeed();
   // The dashboard's counts and the filter lists are recomputed in the background, so a page load
@@ -108,6 +111,7 @@ export function createApp() {
   app.use('/api/push', pushRouter);
   app.use('/api/events', eventsRouter);
   app.use('/api/mentions', mentionsRouter);
+  app.use('/api/calls', callsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

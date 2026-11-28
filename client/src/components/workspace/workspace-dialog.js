@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isoDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { CallRecordings } from '@/components/calls/call-recordings';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -122,6 +123,7 @@ export function WorkspaceDialog({ workspace: ws, open, onOpenChange, item, optio
               );
             })}
           </div>
+          {editing ? <CallRecordings phones={ws.fields.filter((f) => f.type === 'phone' || /phone|contact/i.test(f.key)).map((f) => valueText(item.values?.[f.key]))} /> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel

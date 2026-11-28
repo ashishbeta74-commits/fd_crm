@@ -7,6 +7,8 @@ import { NotesCard } from './notes-card';
 import { ActivityTimeline } from './activity-timeline';
 import { RemindersCard } from '@/components/reminders/reminders-card';
 import { LinkedinCard } from './linkedin-card';
+import { DetailCard } from './detail-card';
+import { CallRecordings } from '@/components/calls/call-recordings';
 
 /** Full contact page body. `notice` is rendered between the header and the cards (e.g. a refetch error). */
 export function ContactDetail({ contact, notice }) {
@@ -21,6 +23,9 @@ export function ContactDetail({ contact, notice }) {
           <CompanyCard contact={contact} />
           <PipelineCard contact={contact} />
           <RemindersCard contact={contact} />
+          <DetailCard title="Call recordings">
+            <CallRecordings phones={[contact.contactMain, contact.companyNo]} heading={false} />
+          </DetailCard>
           <LinkedinCard contact={contact} />
           <NotesCard contact={contact} />
           <OtherColumnsCard contact={contact} />

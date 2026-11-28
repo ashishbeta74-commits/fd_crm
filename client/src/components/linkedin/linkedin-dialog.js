@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CallRecordings } from '@/components/calls/call-recordings';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -198,6 +199,7 @@ export function LinkedinDialog({ contact, open, onOpenChange, onSaved }) {
             </div>
           </section>
 
+          {contact?._id ? <CallRecordings phones={[contact.contactMain, contact.companyNo]} /> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={update.isPending}>
               Cancel

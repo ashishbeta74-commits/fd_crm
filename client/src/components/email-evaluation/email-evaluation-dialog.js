@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isoDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { CallRecordings } from '@/components/calls/call-recordings';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -109,6 +110,7 @@ export function EmailEvaluationDialog({ open, onOpenChange, item, tabs = [] }) {
               </div>
             ))}
           </div>
+          {editing ? <CallRecordings phones={[item.phone]} /> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel

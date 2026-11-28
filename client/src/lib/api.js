@@ -328,6 +328,13 @@ export const api = {
     exportUrl: (key, params) => `${BASE}/workspaces/${key}/export${toQuery(params)}`,
   },
 
+  // Recorded calls (RingCentral / Zoom Phone / Vonage) with any of a profile's phone numbers
+  calls: {
+    list: (phones) => request(`/calls${toQuery({ phones })}`),
+    sync: () => request('/calls/sync', { method: 'POST', body: {} }),
+    audioUrl: (id) => `${BASE}/calls/${id}/audio`,
+  },
+
   duplicates: {
     find: (params) => request(`/duplicates${toQuery(params)}`),
     merge: (body) => request('/duplicates/merge', { method: 'POST', body }),
