@@ -178,6 +178,7 @@ export const api = {
   // Contacts that entered a stage per New York day (dashboard "Prospects by day")
   stageDays: (stage, days) => request(`/stats/stage-days${toQuery({ stage, days })}`),
   myStats: (params) => request(`/stats/me${toQuery(params)}`),
+  teamStats: (from, to) => request(`/stats/team${toQuery({ from, to })}`),
   followups: () => request('/followups'),
 
   contacts: {
@@ -360,6 +361,7 @@ export const qk = {
   dailyRange: (from, to) => ['stats', 'daily', 'range', from, to],
   stageDays: (stage, days) => ['stats', 'stage-days', stage, days],
   myStats: (params) => ['stats', 'me', params || {}],
+  teamStats: (from, to) => ['stats', 'team', from, to],
   followups: ['followups'],
   contacts: (params) => ['contacts', params || {}],
   contact: (id) => ['contact', id],

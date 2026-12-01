@@ -208,6 +208,72 @@ function StageMovesCard({ m, span = false }) {
   );
 }
 
+const PERSON_COLUMNS = [
+  ['Calls', (p) => p.calls, 'Contacts called (call logged or moved to a call result) plus BMC Price Checks rows set to a call result'],
+  ['Worked', (p) => p.worked, 'Different contacts and sheet rows worked'],
+  ['Prospects', (p) => p.stageContacts?.prospect || 0],
+  ['Voice mail', (p) => p.stageContacts?.voicemail || 0],
+  ['Connected', (p) => p.stageContacts?.connected || 0],
+  ['Not int.', (p) => p.stageContacts?.not_interested || 0],
+  ['Follow-ups', (p) => p.followUps],
+  ['Emails', (p) => p.emails],
+];
+
+/** Who did how many calls (and the rest of their work) on the day / over the range, busiest caller first. */
+function CallsByPerson({ from, to, live }) {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: qk.teamStats(from, to),
+    queryFn: () => api.teamStats(from, to),
+    refetchInterval: live ? 60_000 : false,
+    staleTime: live ? 20_000 : 5 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+  const rows = [...(data?.team || [])].sort((a, b) => b.calls - a.calls || b.worked - a.worked || a.name.localeCompare(b.name));
+  const total = rows.reduce((n, p) => n + (p.calls || 0), 0);
+  return (
+    <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
+      <h3 className="flex items-center gap-2 p-4 pb-2 text-sm font-semibold">
+        <Users className="size-4 text-muted-foreground" aria-hidden="true" /> Calls by person
+        {data ? <span className="ml-auto text-xs font-normal text-muted-foreground">{pluralize(total, 'call')} in all</span> : null}
+      </h3>
+      {isPending ? (
+        <Skeleton className="m-4 mt-2 h-32 rounded-lg" />
+      ) : isError ? (
+        <EmptyState>
+          <p>Could not load the team: {error?.message}</p>
+        </EmptyState>
+      ) : (
+        <div className={cn('overflow-x-auto', data.from !== from || data.to !== to ? 'opacity-60' : '')}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Person</TableHead>
+                {PERSON_COLUMNS.map(([label, , hint]) => (
+                  <TableHead key={label} className="text-right" title={hint}>
+                    {label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((p) => (
+                <TableRow key={p.id} className={cn(!p.calls && !p.worked && 'text-muted-foreground')}>
+                  <TableCell className="whitespace-nowrap font-medium">{p.name}</TableCell>
+                  {PERSON_COLUMNS.map(([label, get]) => (
+                    <TableCell key={label} className={cn('text-right tabular-nums', label === 'Calls' && 'font-semibold')}>
+                      {get(p) ? formatCount(get(p)) : <span className="opacity-40">0</span>}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const isQuiet = (m) => !m.calls && !m.contactsWorked && !m.newContacts && !m.imports && !m.remindersDone && !m.remindersSet;
 
 function DayBody({ report }) {
@@ -216,6 +282,7 @@ function DayBody({ report }) {
   return (
     <>
       <MetricTiles m={m} />
+      <CallsByPerson from={report.date} to={report.date} live={report.isToday} />
       {isQuiet(m) ? (
         <EmptyState>
           <ClipboardList className="size-6" aria-hidden="true" />
@@ -279,6 +346,7 @@ function RangeBody({ report, onPickDay }) {
   return (
     <>
       <MetricTiles m={m} span />
+      <CallsByPerson from={report.from} to={report.to} live={report.to === report.today} />
       {isQuiet(m) ? (
         <EmptyState>
           <ClipboardList className="size-6" aria-hidden="true" />

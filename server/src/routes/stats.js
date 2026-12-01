@@ -68,6 +68,18 @@ statsRouter.get('/stage-days', async (req, res) => {
   res.json({ stage, days, items: await memo(`stage-days:${stage}:${days}`, STATS_TTL, () => stageDays(stage, days)) });
 });
 
+// GET /api/stats/team?from=YYYY-MM-DD&to=YYYY-MM-DD - calls and work per team member over the days (New York
+// calendar, inclusive), for the "Calls by person" card in the daily report. Open to the whole team.
+statsRouter.get('/team', async (req, res) => {
+  const today = dayKey();
+  const to = String(req.query.to || today);
+  const from = String(req.query.from || to);
+  if (!dayRange(from) || !dayRange(to)) throw new HttpError(400, 'from and to must be YYYY-MM-DD');
+  if (from > to) throw new HttpError(400, 'from must not be after to');
+  if (spanDays(from, to) > MAX_RANGE_DAYS) throw new HttpError(400, `the range can cover at most ${MAX_RANGE_DAYS} days`);
+  res.json({ from, to, team: await memo(`team:${from}:${to}`, 10_000, () => teamBoard(from, to)) });
+});
+
 // ---------- My dashboard ----------
 // GET /api/stats/me?from=YYYY-MM-DD&to=YYYY-MM-DD[&user=<id>] - what one person did over the days (New York
 // calendar, inclusive; default today). Everyone sees their own; the super admin can pick anyone and also
