@@ -100,6 +100,33 @@ export function parseListParams(sp) {
 export const activeFilters = (params) => FILTER_KEYS.filter((key) => params[key]);
 
 const LIST_KEY = 'contacts:list';
+const SCROLL_KEY = 'contacts:scroll';
+const RESTORE_KEY = 'contacts:restore';
+
+/** The list keeps its scroll position here (ContactsView), so "Back to contacts" lands on the same row. */
+export function saveListScroll(y) {
+  try {
+    sessionStorage.setItem(SCROLL_KEY, String(Math.round(y)));
+  } catch {
+    /* private mode: Back opens the list at the top */
+  }
+}
+/** Called by "Back to contacts": the list scrolls back once its rows are in. */
+export function requestListScrollRestore() {
+  try {
+    sessionStorage.setItem(RESTORE_KEY, '1');
+  } catch {}
+}
+/** The saved position when a restore was asked for (once), else null. */
+export function takeListScroll() {
+  try {
+    if (!sessionStorage.getItem(RESTORE_KEY)) return null;
+    sessionStorage.removeItem(RESTORE_KEY);
+    return Number(sessionStorage.getItem(SCROLL_KEY)) || 0;
+  } catch {
+    return null;
+  }
+}
 
 /** The contacts list as last shown in this tab (filters, sort, page), so leaving a profile goes back to it. */
 export function lastListHref() {

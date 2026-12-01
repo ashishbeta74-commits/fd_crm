@@ -14,7 +14,7 @@ import { AddFollowUpDialog } from '@/components/followups/add-followup-dialog';
 import { ContactActionsMenu } from '@/components/contacts/contact-actions-menu';
 import { ContactDialog } from '@/components/contacts/contact-dialog';
 import { linkedInHref, linkedInLabel } from '@/components/contacts/list/linkedin-link';
-import { lastListHref } from '@/components/contacts/list/contact-filters';
+import { lastListHref, requestListScrollRestore } from '@/components/contacts/list/contact-filters';
 import { LogCallDialog, NoteDialog } from '@/components/contacts/log-call-dialog';
 import { StageSelect, useStageChange } from '@/components/contacts/stage-controls';
 import { formatDateTime, timeAgo } from '@/lib/format';
@@ -28,12 +28,13 @@ const ACTION = cn(TOUCH_SM, 'flex-1 sm:flex-none');
 
 export function BackLink() {
   const router = useRouter();
-  // back to the list with the filters it had (the href is the plain list so server and client render alike)
+  // back to the list with the filters it had and scrolled to where it was (the href is the plain list so
+  // server and client render alike)
   const onClick = (e) => {
-    const to = lastListHref();
-    if (to === '/contacts' || e.metaKey || e.ctrlKey) return;
+    if (e.metaKey || e.ctrlKey) return;
     e.preventDefault();
-    router.push(to);
+    requestListScrollRestore();
+    router.push(lastListHref(), { scroll: false });
   };
   return (
     <Link href="/contacts" onClick={onClick} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">

@@ -18,7 +18,7 @@ import { ContactsTable } from '@/components/contacts/list/contacts-table';
 import { ContactsCards } from '@/components/contacts/list/contacts-cards';
 import { ContactsPagination } from '@/components/contacts/list/contacts-pagination';
 import { BulkActionsBar } from '@/components/contacts/list/bulk-actions-bar';
-import { FILTER_KEYS, SORT_COLUMNS, activeFilters, useContactListParams } from '@/components/contacts/list/contact-filters';
+import { FILTER_KEYS, SORT_COLUMNS, activeFilters, saveListScroll, takeListScroll, useContactListParams } from '@/components/contacts/list/contact-filters';
 import { useSelection } from '@/components/contacts/list/use-selection';
 
 // Content blocks fade (and nudge) in when they mount; nothing moves for reduced-motion users.
@@ -78,6 +78,25 @@ export function ContactsView() {
     const next = { ...params, page: params.page + 1 };
     qc.prefetchQuery({ queryKey: qk.contacts(next), queryFn: () => api.contacts.list(next), staleTime: 30_000 });
   }, [qc, params, pages, isPlaceholderData]);
+  // Remember how far down the list is, and scroll back there when "Back to contacts" brought us here.
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => saveListScroll(window.scrollY));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+  const hasRows = Boolean(data?.items?.length);
+  useEffect(() => {
+    if (!hasRows) return;
+    const y = takeListScroll();
+    if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+  }, [hasRows]);
   const selection = useSelection(FILTER_KEYS.map((key) => params[key]).join('|'));
   const { changeStage, stageDialog } = useStageChange();
   // /contacts?new=1 (dashboard shortcut) opens the "Add contact" dialog straight away.
