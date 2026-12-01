@@ -35,7 +35,7 @@ const STICKY_CELL = 'md:sticky md:left-0 md:z-10 bg-card group-hover/row:bg-[col
 // Status-like values get a colour so the table reads at a glance.
 const TONES = [
   [/converted|booked|won|done|confirmed/i, 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'],
-  [/not interested|lost|cancel|declined|closed/i, 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300'],
+  [/not interested|wrong number|lost|cancel|declined|closed/i, 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300'],
   [/await|pending|wait|open|follow/i, 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300'],
   [/delayed|urgent|reach out/i, 'border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-300'],
 ];

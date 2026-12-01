@@ -120,7 +120,7 @@ export function MyDashboard() {
 function Tiles({ counts }) {
   return (
     <div className={TILE_GRID}>
-      <StatTile label="Calls done" value={counts.calls} icon={PhoneCall} accent="blue" caption="contacts called" hint="Contacts you logged a call or follow-up on, or moved to a call result (Started, Connected, Voice Mail, Wrong Number, Hung Up, Not Interested, Prospect)." />
+      <StatTile label="Calls done" value={counts.calls} icon={PhoneCall} accent="blue" caption="contacts + price checks called" hint="Contacts you logged a call or follow-up on, or moved to a call result (Started, Connected, Voice Mail, Wrong Number, Hung Up, Not Interested, Prospect), plus BMC Price Checks you set to Contacted, No answer, Wrong number, Not interested or Booked." />
       <StatTile label="Prospects" value={moved(counts, 'prospect')} icon={Sparkles} accent="green" caption="moved to Prospect" />
       <StatTile label="Not interested" value={moved(counts, 'not_interested')} icon={ThumbsDown} accent="red" caption="moved to Not Interested" />
       <StatTile label="Voice mail" value={moved(counts, 'voicemail')} icon={Voicemail} accent="amber" caption="moved to Voice Mail" />

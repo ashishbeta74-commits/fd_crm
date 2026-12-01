@@ -77,7 +77,7 @@ export function CallRecordings({ phones = [], heading = true }) {
   const { data, isPending, isError } = useQuery({ queryKey, queryFn: () => api.calls.list(list.join(',')), enabled: list.length > 0 });
   const sync = useMutation({
     mutationFn: api.calls.sync,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['calls'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['calls'] }), qc.invalidateQueries({ queryKey: ['callSummary'] })]),
     onError: (err) => toast.error(err?.message || 'Could not check for new recordings'),
   });
   const connected = (data?.providers || []).filter((p) => p.configured);

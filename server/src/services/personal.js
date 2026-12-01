@@ -14,6 +14,8 @@ import { dayRange } from './dailyReport.js';
 const CALL_RESULTS = new Set(['started', 'connected', 'voicemail', 'wrong_number', 'hung_up', 'not_interested', 'prospect']);
 // Work that counts a contact as "worked" (same list as the daily report).
 const WORK_TYPES = new Set(['call', 'email', 'followup', 'stage', 'note', 'booking', 'linkedin']);
+// Sheet rows the team phones: setting a row's follow-up to one of these counts the row as called.
+const SHEET_CALL_RESULTS = { pricechecks: new Set(['Contacted', 'No answer', 'Wrong number', 'Not interested', 'Booked']) };
 
 /** This person's (or everyone's) history entries in [start, end), one row per entry. */
 function entriesPipeline(start, end, userId) {
@@ -132,17 +134,19 @@ export async function workspaceCounts(from, to, userId = null) {
   for (const e of rows) {
     const p = people.get(String(e.byId)) || {};
     people.set(String(e.byId), p);
-    const w = (p[e.workspace] ||= { total: 0, rows: new Set(), byStatus: {}, byType: {} });
+    const w = (p[e.workspace] ||= { total: 0, rows: new Set(), called: new Set(), byStatus: {}, byType: {} });
     w.total += 1;
     w.rows.add(String(e.rowId));
+    if (SHEET_CALL_RESULTS[e.workspace]?.has(e.status)) w.called.add(String(e.rowId));
     if (e.status !== null) w.byStatus[e.status || 'Not set'] = (w.byStatus[e.status || 'Not set'] || 0) + 1;
     if (e.reachType) (w.byType[e.reachType] ||= new Set()).add(String(e.rowId));
   }
   const out = new Map();
   for (const [by, p] of people) {
-    const shaped = { worked: 0 };
+    const shaped = { worked: 0, called: 0 };
     for (const [ws, w] of Object.entries(p)) {
       shaped.worked += w.rows.size;
+      shaped.called += w.called.size;
       shaped[ws] = { total: w.total, rows: w.rows.size, byStatus: w.byStatus, byType: Object.fromEntries(Object.entries(w.byType).map(([t, s]) => [t, s.size])) };
     }
     out.set(by, shaped);
@@ -160,8 +164,8 @@ function workspaceFeed(from, to, userId, limit = 200) {
 }
 
 /** A person's contact counts with their Client Reach Out / Reservations rows added to "worked". */
-function withWorkspaces(counts = emptyRow(), { worked = 0, ...workspaces } = {}) {
-  return { ...counts, worked: counts.worked + worked, workspaces };
+function withWorkspaces(counts = emptyRow(), { worked = 0, called = 0, ...workspaces } = {}) {
+  return { ...counts, calls: counts.calls + called, worked: counts.worked + worked, workspaces };
 }
 
 /** The whole team (active accounts), each with their counts - zero rows included so nobody is missing. */
