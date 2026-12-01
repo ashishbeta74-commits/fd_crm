@@ -9,7 +9,7 @@ import { PRIORITY_KEYS, STAGE_KEYS } from '../fields.js';
 import { addDays, todayUtc } from '../lib/dates.js';
 import { HttpError } from '../lib/errors.js';
 import { memo } from '../lib/cache.js';
-import { emailSummary, personSummary, teamBoard } from '../services/personal.js';
+import { emailSummary, personDrill, personSummary, teamBoard } from '../services/personal.js';
 import { dashboardKind } from '../services/users.js';
 import { MAX_RANGE_DAYS, dayKey, dayRange, getRangeReport, getReport, history, shiftDay, spanDays } from '../services/dailyReport.js';
 
@@ -78,6 +78,20 @@ statsRouter.get('/team', async (req, res) => {
   if (from > to) throw new HttpError(400, 'from must not be after to');
   if (spanDays(from, to) > MAX_RANGE_DAYS) throw new HttpError(400, `the range can cover at most ${MAX_RANGE_DAYS} days`);
   res.json({ from, to, team: await memo(`team:${from}:${to}`, 10_000, () => teamBoard(from, to)) });
+});
+
+// GET /api/stats/team/:user?from&to&metric=calls|worked|followup|email|<stage> - the contacts and sheet rows behind
+// one number in that table (clicking it lists them).
+statsRouter.get('/team/:user', async (req, res) => {
+  const today = dayKey();
+  const to = String(req.query.to || today);
+  const from = String(req.query.from || to);
+  const metric = String(req.query.metric || 'calls');
+  if (!dayRange(from) || !dayRange(to) || from > to) throw new HttpError(400, 'from and to must be YYYY-MM-DD, from first');
+  if (spanDays(from, to) > MAX_RANGE_DAYS) throw new HttpError(400, `the range can cover at most ${MAX_RANGE_DAYS} days`);
+  if (!mongoose.isValidObjectId(req.params.user)) throw new HttpError(400, 'unknown team member');
+  if (!['calls', 'worked', 'followup', 'email', ...STAGE_KEYS].includes(metric)) throw new HttpError(400, 'unknown metric');
+  res.json({ from, to, metric, ...(await memo(`drill:${req.params.user}:${metric}:${from}:${to}`, 10_000, () => personDrill(from, to, req.params.user, metric))) });
 });
 
 // ---------- My dashboard ----------

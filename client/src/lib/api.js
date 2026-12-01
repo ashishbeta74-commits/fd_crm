@@ -179,6 +179,7 @@ export const api = {
   stageDays: (stage, days) => request(`/stats/stage-days${toQuery({ stage, days })}`),
   myStats: (params) => request(`/stats/me${toQuery(params)}`),
   teamStats: (from, to) => request(`/stats/team${toQuery({ from, to })}`),
+  teamDrill: (user, params) => request(`/stats/team/${user}${toQuery(params)}`),
   followups: () => request('/followups'),
 
   contacts: {
@@ -362,6 +363,7 @@ export const qk = {
   stageDays: (stage, days) => ['stats', 'stage-days', stage, days],
   myStats: (params) => ['stats', 'me', params || {}],
   teamStats: (from, to) => ['stats', 'team', from, to],
+  teamDrill: (user, metric, from, to) => ['stats', 'team', user, metric, from, to],
   followups: ['followups'],
   contacts: (params) => ['contacts', params || {}],
   contact: (id) => ['contact', id],

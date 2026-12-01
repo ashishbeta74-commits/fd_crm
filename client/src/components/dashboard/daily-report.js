@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRightLeft, BellRing, CalendarCheck, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardList, Linkedin, Mail, PhoneCall, Sparkles, StickyNote, Target, UserPlus, Users } from 'lucide-react';
-import { STAGES, STAGE_STYLES } from '@/lib/constants';
+import Link from 'next/link';
+import { STAGES, STAGE_MAP, STAGE_STYLES } from '@/lib/constants';
 import { api, qk } from '@/lib/api';
 import { formatDateTime, pluralize } from '@/lib/format';
 import { zonedDateIso } from '@/lib/tz';
@@ -14,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StatTile, formatCount } from '@/components/dashboard/stat-tile';
 import { BarList } from '@/components/dashboard/bar-list';
 import { EmptyState } from '@/components/dashboard/section-card';
@@ -208,16 +210,74 @@ function StageMovesCard({ m, span = false }) {
   );
 }
 
+// [label, value, hint, metric the click-through lists]
 const PERSON_COLUMNS = [
-  ['Calls', (p) => p.calls, 'Contacts called (call logged or moved to a call result) plus BMC Price Checks rows set to a call result'],
-  ['Worked', (p) => p.worked, 'Different contacts and sheet rows worked'],
-  ['Prospects', (p) => p.stageContacts?.prospect || 0],
-  ['Voice mail', (p) => p.stageContacts?.voicemail || 0],
-  ['Connected', (p) => p.stageContacts?.connected || 0],
-  ['Not int.', (p) => p.stageContacts?.not_interested || 0],
-  ['Follow-ups', (p) => p.followUps],
-  ['Emails', (p) => p.emails],
+  ['Calls', (p) => p.calls, 'Contacts called (call logged or moved to a call result) plus BMC Price Checks rows set to a call result', 'calls'],
+  ['Worked', (p) => p.worked, 'Different contacts and sheet rows worked', 'worked'],
+  ['Prospects', (p) => p.stageContacts?.prospect || 0, '', 'prospect'],
+  ['Voice mail', (p) => p.stageContacts?.voicemail || 0, '', 'voicemail'],
+  ['Connected', (p) => p.stageContacts?.connected || 0, '', 'connected'],
+  ['Not int.', (p) => p.stageContacts?.not_interested || 0, '', 'not_interested'],
+  ['Follow-ups', (p) => p.followUps, '', 'followup'],
+  ['Emails', (p) => p.emails, '', 'email'],
 ];
+const WS_PAGES = { reachout: ['Client Reach Out', '/reach-out'], reservations: ['Reservations', '/reservations'], pricechecks: ['BMC Price Checks', '/price-checks'] };
+
+/** The contacts (and sheet rows) behind one number in the table, each a link. */
+function PersonDrill({ pick, from, to, onClose }) {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: qk.teamDrill(pick?.person.id, pick?.metric, from, to),
+    queryFn: () => api.teamDrill(pick.person.id, { metric: pick.metric, from, to }),
+    enabled: Boolean(pick),
+  });
+  const items = data ? data.contacts.length + data.rows.length : 0;
+  return (
+    <Dialog open={Boolean(pick)} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {pick?.person.name} · {pick?.label}
+          </DialogTitle>
+          <DialogDescription>
+            {from === to ? longDate(from) : `${shortDate(from)} – ${shortDate(to)}`}
+            {data ? ` · ${items}` : ''}
+          </DialogDescription>
+        </DialogHeader>
+        {isPending ? (
+          <Skeleton className="h-40 rounded-lg" />
+        ) : isError ? (
+          <p className="text-sm text-destructive">Could not load the list: {error?.message}</p>
+        ) : !items ? (
+          <p className="text-sm text-muted-foreground">Nothing to list.</p>
+        ) : (
+          <ul className="divide-y text-sm">
+            {data.contacts.map((c) => (
+              <li key={c._id}>
+                <Link href={`/contacts/${c._id}`} className="flex items-center gap-2 py-2 hover:underline">
+                  <span className="min-w-0 truncate font-medium">{c.name || 'Unnamed contact'}</span>
+                  {c.companyName ? <span className="min-w-0 truncate text-muted-foreground">{c.companyName}</span> : null}
+                  <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className={cn('size-2 rounded-full', STAGE_STYLES[c.stage]?.dot)} aria-hidden="true" />
+                    {STAGE_MAP[c.stage]?.label || c.stage}
+                  </span>
+                </Link>
+              </li>
+            ))}
+            {data.rows.map((r) => (
+              <li key={`${r.workspace}:${r.rowId}`}>
+                <Link href={WS_PAGES[r.workspace]?.[1] || '/'} className="flex items-center gap-2 py-2 hover:underline">
+                  <span className="min-w-0 truncate font-medium">{r.label || 'Row'}</span>
+                  <span className="text-muted-foreground">{WS_PAGES[r.workspace]?.[0] || r.workspace}</span>
+                  {r.status ? <span className="ml-auto shrink-0 text-xs text-muted-foreground">{r.status}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 /** Who did how many calls (and the rest of their work) on the day / over the range, busiest caller first. */
 function CallsByPerson({ from, to, live }) {
@@ -230,6 +290,7 @@ function CallsByPerson({ from, to, live }) {
   });
   const rows = [...(data?.team || [])].sort((a, b) => b.calls - a.calls || b.worked - a.worked || a.name.localeCompare(b.name));
   const total = rows.reduce((n, p) => n + (p.calls || 0), 0);
+  const [pick, setPick] = useState(null); // { person, metric, label }
   return (
     <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
       <h3 className="flex items-center gap-2 p-4 pb-2 text-sm font-semibold">
@@ -259,9 +320,15 @@ function CallsByPerson({ from, to, live }) {
               {rows.map((p) => (
                 <TableRow key={p.id} className={cn(!p.calls && !p.worked && 'text-muted-foreground')}>
                   <TableCell className="whitespace-nowrap font-medium">{p.name}</TableCell>
-                  {PERSON_COLUMNS.map(([label, get]) => (
+                  {PERSON_COLUMNS.map(([label, get, , metric]) => (
                     <TableCell key={label} className={cn('text-right tabular-nums', label === 'Calls' && 'font-semibold')}>
-                      {get(p) ? formatCount(get(p)) : <span className="opacity-40">0</span>}
+                      {get(p) ? (
+                        <button type="button" className="rounded px-1 text-primary underline-offset-2 hover:underline" onClick={() => setPick({ person: p, metric, label })} title={`See ${p.name}'s ${label.toLowerCase()}`}>
+                          {formatCount(get(p))}
+                        </button>
+                      ) : (
+                        <span className="opacity-40">0</span>
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -270,6 +337,7 @@ function CallsByPerson({ from, to, live }) {
           </Table>
         </div>
       )}
+      <PersonDrill pick={pick} from={from} to={to} onClose={() => setPick(null)} />
     </div>
   );
 }

@@ -40,7 +40,7 @@ const emptyRow = () => ({ calls: 0, worked: 0, followUps: 0, emails: 0, notes: 0
  * (New -> Prospect -> New) counts for nothing. Recording the same result again (another voicemail, also via a
  * reset to New: Voice Mail -> New -> Voice Mail) does count.
  */
-export async function peopleCounts(from, to, userId = null) {
+export async function peopleCounts(from, to, userId = null, withIds = false) {
   const start = dayRange(from).start;
   const end = dayRange(to).end;
   const [rows, stageRows] = await Promise.all([
@@ -68,7 +68,7 @@ export async function peopleCounts(from, to, userId = null) {
   const people = new Map();
   const person = (by) => {
     const key = String(by);
-    if (!people.has(key)) people.set(key, { ...emptyRow(), called: new Set(), workedSet: new Set(), moved: {} });
+    if (!people.has(key)) people.set(key, { ...emptyRow(), called: new Set(), workedSet: new Set(), moved: {}, typed: {} });
     return people.get(key);
   };
   for (const r of rows) {
@@ -83,6 +83,7 @@ export async function peopleCounts(from, to, userId = null) {
     if (type === 'linkedin') p.linkedin += r.count;
     if (type === 'call' || (type === 'followup' && (channel === 'call' || !channel))) ids.forEach((id) => p.called.add(id));
     if (WORK_TYPES.has(type)) ids.forEach((id) => p.workedSet.add(id));
+    if (withIds) ids.forEach((id) => (p.typed[type] ||= new Set()).add(id));
   }
   for (const r of stageRows) {
     const { to: stage, from: startedIn, repeats, lastFrom } = r;
@@ -100,8 +101,11 @@ export async function peopleCounts(from, to, userId = null) {
   }
   const out = new Map();
   for (const [key, p] of people) {
-    const { called, workedSet, moved, ...rest } = p;
-    out.set(key, { ...rest, calls: called.size, worked: workedSet.size, stageContacts: Object.fromEntries(Object.entries(moved).map(([s, set]) => [s, set.size])) });
+    const { called, workedSet, moved, typed, ...rest } = p;
+    const row = { ...rest, calls: called.size, worked: workedSet.size, stageContacts: Object.fromEntries(Object.entries(moved).map(([s, set]) => [s, set.size])) };
+    // the contacts behind each number, for the dashboard's click-through: calls, worked, <stage>, followup, email, ...
+    if (withIds) row.ids = Object.fromEntries([['calls', called], ['worked', workedSet], ...Object.entries(moved), ...Object.entries(typed)].map(([k, set]) => [k, [...set]]));
+    out.set(key, row);
   }
   return out;
 }
@@ -174,6 +178,30 @@ export async function teamBoard(from, to) {
   return users
     .filter((u) => u.active || counts.has(String(u._id)) || wsCounts.has(String(u._id)))
     .map((u) => ({ id: String(u._id), name: u.displayName || u.username, userId: u.userId, ...withWorkspaces(counts.get(String(u._id)), wsCounts.get(String(u._id))) }));
+}
+
+/**
+ * What is behind one number in the "Calls by person" table: the contacts (and, for calls / worked, the sheet rows)
+ * `metric` counts for this person over the days. metric: calls | worked | followup | email | <stage key>.
+ */
+export async function personDrill(from, to, userId, metric) {
+  const id = new mongoose.Types.ObjectId(String(userId));
+  const sheets = metric === 'calls' || metric === 'worked';
+  const [counts, events] = await Promise.all([
+    peopleCounts(from, to, id, true),
+    sheets ? WorkspaceEvent.find({ byId: id, at: { $gte: dayRange(from).start, $lt: dayRange(to).end } }).sort({ at: -1 }).select('-_id workspace rowId kind label to at').lean() : [],
+  ]);
+  const ids = counts.get(String(id))?.ids?.[metric] || [];
+  const contacts = await Contact.find({ _id: { $in: ids } }).select('name companyName stage').sort({ name: 1 }).lean();
+  // one entry per sheet row (newest change first), the same rows the counts take
+  const rows = new Map();
+  for (const e of events) {
+    const status = e.kind === 'type' ? null : e.to;
+    if (metric === 'calls' && !SHEET_CALL_RESULTS[e.workspace]?.has(status)) continue;
+    const key = `${e.workspace}:${e.rowId}`;
+    if (!rows.has(key)) rows.set(key, { workspace: e.workspace, rowId: e.rowId, label: e.label, status: status || '', at: e.at });
+  }
+  return { contacts, rows: [...rows.values()] };
 }
 
 export async function personSummary(from, to, userId) {
