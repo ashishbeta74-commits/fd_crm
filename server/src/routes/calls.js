@@ -1,4 +1,4 @@
-// Call recordings for a profile: GET /api/calls?phones=+12125550100,2125550101 lists the recorded calls
+// Calls for a profile: GET /api/calls?phones=+12125550100,2125550101 lists the calls (recorded or not)
 // with any of those numbers (every profile asks with its own phone fields), /:id/audio streams one.
 import { Readable } from 'node:stream';
 import mongoose from 'mongoose';
@@ -13,8 +13,23 @@ export const callsRouter = Router();
 callsRouter.get('/', async (req, res) => {
   const { phones } = z.object({ phones: z.string().max(500).default('') }).parse(req.query);
   const keys = [...new Set(phones.split(',').map(phoneKey).filter(Boolean))];
-  const [calls, providers] = await Promise.all([keys.length ? Call.find({ numbers: { $in: keys } }).sort({ startedAt: -1 }).limit(200).select('-audio').lean() : [], callStatus()]);
-  res.json({ calls, providers });
+  const [calls, providers] = await Promise.all([keys.length ? Call.find({ numbers: { $in: keys } }).sort({ startedAt: -1 }).limit(200).lean() : [], callStatus()]);
+  res.json({ calls: calls.map(({ audio, ...c }) => ({ ...c, recorded: Boolean(audio) })), providers });
+});
+
+// For the badge beside every phone number in the tables: per number, which phone systems called it,
+// how many calls, how many recorded, the last one. POST { phones: [...] } -> { [last 10 digits]: summary }.
+callsRouter.post('/summary', async (req, res) => {
+  const { phones } = z.object({ phones: z.array(z.string().max(40)).max(1000) }).parse(req.body);
+  const keys = [...new Set(phones.map(phoneKey).filter(Boolean))];
+  if (!keys.length) return res.json({});
+  const rows = await Call.aggregate([
+    { $match: { numbers: { $in: keys } } },
+    { $unwind: '$numbers' },
+    { $match: { numbers: { $in: keys } } },
+    { $group: { _id: '$numbers', providers: { $addToSet: '$provider' }, calls: { $sum: 1 }, recorded: { $sum: { $cond: [{ $gt: ['$audio', ''] }, 1, 0] } }, last: { $max: '$startedAt' } } },
+  ]);
+  res.json(Object.fromEntries(rows.map(({ _id, ...r }) => [_id, r])));
 });
 
 // "Check for new": pulls recordings now instead of waiting for the next background sync.

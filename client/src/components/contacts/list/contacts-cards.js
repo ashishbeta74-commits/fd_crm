@@ -14,6 +14,7 @@ import { StageSelect } from '@/components/contacts/stage-controls';
 import { LogCallButton } from '@/components/contacts/log-call-dialog';
 import { ContactActionsMenu } from '@/components/contacts/contact-actions-menu';
 import { LinkedInIconLink } from '@/components/contacts/list/linkedin-link';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const EMPTY_SET = new Set();
 
@@ -63,9 +64,7 @@ function ContactCard({ contact: c, selected, onToggle, onStageChange }) {
       {phone || email ? (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {phone ? (
-            <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-8 items-center gap-1.5 text-primary">
-              <Phone className="size-3.5" aria-hidden /> {phone}
-            </a>
+            <PhoneNumber value={phone} className="min-h-8 gap-1.5 text-primary" icon={<Phone className="size-3.5" aria-hidden />} />
           ) : null}
           {email ? (
             <a href={`mailto:${email}`} className="inline-flex min-h-8 min-w-0 items-center gap-1.5 text-primary">

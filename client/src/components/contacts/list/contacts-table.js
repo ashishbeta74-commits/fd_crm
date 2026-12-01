@@ -22,6 +22,7 @@ import { DEFAULT_DIR, DEFAULT_SORT } from '@/components/contacts/list/contact-fi
 import { LinkedInIconLink } from '@/components/contacts/list/linkedin-link';
 import { FROZEN_TABLE_CLASS, FrozenResizeHandle, frozenCell, frozenHead, useFrozenColumns } from '@/components/ui/frozen-columns';
 import { StickyScrollbar, useDragScroll } from '@/components/ui/mouse-scroll';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const COLUMNS = [
   { key: 'name', label: 'Name', sort: 'name' },
@@ -143,9 +144,7 @@ function ContactRow({ contact: c, selected, onToggle, onStageChange }) {
       </TableCell>
       <TableCell>
         {phone ? (
-          <a href={`tel:${phone}`} className="hover:underline">
-            {phone}
-          </a>
+          <PhoneNumber value={phone} />
         ) : (
           <Dash />
         )}

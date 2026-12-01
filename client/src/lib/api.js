@@ -332,6 +332,7 @@ export const api = {
   calls: {
     list: (phones) => request(`/calls${toQuery({ phones })}`),
     sync: () => request('/calls/sync', { method: 'POST', body: {} }),
+    summary: (phones) => request('/calls/summary', { method: 'POST', body: { phones } }),
     audioUrl: (id) => `${BASE}/calls/${id}/audio`,
   },
 

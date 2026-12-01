@@ -17,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmailEvaluationDialog } from '@/components/email-evaluation/email-evaluation-dialog';
 import { SelectionContext, doneToast, useLogSend, useMergeRows, useRemoveRow, useTicked, useUndoSend, useUpdateRow } from '@/components/email-evaluation/use-email-evaluation';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const Dash = () => <span className="text-muted-foreground">—</span>;
 
@@ -47,7 +48,6 @@ const FREEZE_HEAD = 'sticky top-0 z-20 bg-card shadow-[inset_0_-1px_0_var(--bord
 const STICKY_HEAD = 'md:sticky md:left-0 md:z-10 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] md:shadow-[inset_-1px_0_0_var(--border)]';
 const STICKY_CELL = 'md:sticky md:left-0 md:z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] md:shadow-[inset_-1px_0_0_var(--border)]';
 
-const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
 const firstEmail = (s) => String(s || '').split(/[;,\s]+/).filter(Boolean)[0] || '';
 
 function EmailLink({ value, className }) {
@@ -372,9 +372,7 @@ function Row({ item: c, tabs }) {
       </TableCell>
       <TableCell>
         {c.phone ? (
-          <a href={telHref(c.phone)} className="whitespace-nowrap hover:underline">
-            {c.phone}
-          </a>
+          <PhoneNumber value={c.phone} />
         ) : (
           <Dash />
         )}
@@ -475,9 +473,7 @@ export function EmailEvaluationCards({ items = [], loading = false, dimmed = fal
           {c.primaryEmail || c.secondaryEmail?.includes('@') || c.phone ? (
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {c.phone ? (
-                <a href={telHref(c.phone)} className="text-primary">
-                  {c.phone}
-                </a>
+                <PhoneNumber value={c.phone} className="text-primary" />
               ) : null}
               {c.primaryEmail ? <EmailLink value={c.primaryEmail} className="min-w-0 text-primary" /> : null}
               {c.secondaryEmail?.includes('@') ? <EmailLink value={c.secondaryEmail} className="min-w-0 text-primary" /> : null}

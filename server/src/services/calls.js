@@ -36,7 +36,8 @@ function tokenCache(fetchToken) {
 
 const lower = (v) => String(v || '').toLowerCase();
 
-// ---------- RingCentral: company call log, only calls with a recording ----------
+// ---------- RingCentral: company call log, every call (audio '' when it was not recorded) ----------
+// Zoom and Vonage below still pull recorded calls only.
 const RC = env.RINGCENTRAL_SERVER || 'https://platform.ringcentral.com';
 const rcToken = tokenCache(() =>
   getJson(
@@ -56,13 +57,12 @@ const ringcentral = {
   token: rcToken,
   async list(since) {
     const out = [];
-    let url = `${RC}/restapi/v1.0/account/~/call-log?${new URLSearchParams({ dateFrom: since.toISOString(), recordingType: 'All', view: 'Simple', perPage: '250' })}`;
+    let url = `${RC}/restapi/v1.0/account/~/call-log?${new URLSearchParams({ dateFrom: since.toISOString(), view: 'Simple', perPage: '1000' })}`;
     while (url) {
       const page = await getJson(url, { headers: { Authorization: `Bearer ${await rcToken()}` } }, 'RingCentral call log');
       for (const r of page.records || []) {
-        if (!r.recording?.contentUri) continue;
         const outbound = lower(r.direction) === 'outbound';
-        out.push({ providerId: String(r.id), startedAt: r.startTime, duration: r.duration, direction: lower(r.direction), from: r.from?.phoneNumber, to: r.to?.phoneNumber, agent: (outbound ? r.from?.name : r.to?.name) || '', audio: r.recording.contentUri });
+        out.push({ providerId: String(r.id), startedAt: r.startTime, duration: r.duration, direction: lower(r.direction), from: r.from?.phoneNumber, to: r.to?.phoneNumber, agent: (outbound ? r.from?.name : r.to?.name) || '', result: r.result || '', audio: r.recording?.contentUri || '' });
       }
       url = page.navigation?.nextPage?.uri || '';
     }

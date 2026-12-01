@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LinkedinDialog } from '@/components/linkedin/linkedin-dialog';
 import { StepDialog } from '@/components/linkedin/step-dialog';
 import { bulkToast, useBulkLinkedin, useDeleteContacts, useTickedIds, useUpdateLinkedin } from '@/components/linkedin/use-linkedin';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const EMPTY_SET = new Set();
 const Dash = () => <span className="text-muted-foreground">—</span>;
@@ -284,9 +285,7 @@ function ProspectRow({ contact: c, selected, onToggle }) {
       </TableCell>
       <TableCell>
         {phone ? (
-          <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="whitespace-nowrap hover:underline">
-            {phone}
-          </a>
+          <PhoneNumber value={phone} />
         ) : (
           <Dash />
         )}
@@ -416,9 +415,7 @@ export function LinkedinCards({ items = [], loading = false, dimmed = false, sel
             {c.contactMain || c.companyNo || c.email || c.primaryEmail || c.website ? (
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {c.contactMain || c.companyNo ? (
-                  <a href={`tel:${(c.contactMain || c.companyNo).replace(/[^\d+]/g, '')}`} className="text-primary">
-                    {c.contactMain || c.companyNo}
-                  </a>
+                  <PhoneNumber value={c.contactMain || c.companyNo} className="text-primary" />
                 ) : null}
                 {c.email || c.primaryEmail ? (
                   <a href={`mailto:${c.email || c.primaryEmail}`} className="min-w-0 truncate text-primary">

@@ -51,9 +51,11 @@ function CallRow({ call }) {
         <span className="text-muted-foreground tabular-nums">{mmss(call.duration)}</span>
         <span className="rounded border px-1.5 text-xs text-muted-foreground">{PROVIDER[call.provider] || call.provider}</span>
         <span className="min-w-0 truncate text-xs text-muted-foreground">
-          {[call.agent, other].filter(Boolean).join(' · ')}
+          {[call.agent, other, call.result && call.result !== 'Accepted' && call.result !== 'Call connected' ? call.result : ''].filter(Boolean).join(' · ')}
         </span>
-        {src ? null : (
+        {!call.recorded ? (
+          <span className="ml-auto text-xs text-muted-foreground">No recording</span>
+        ) : src ? null : (
           <Button type="button" size="sm" variant="outline" className="ml-auto h-8" onClick={play} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" /> : <Play />} Play
           </Button>
@@ -83,10 +85,10 @@ export function CallRecordings({ phones = [], heading = true }) {
 
   let body;
   if (!list.length) body = <p className="text-sm text-muted-foreground">No phone number on this profile yet.</p>;
-  else if (isPending) body = <p className="text-sm text-muted-foreground">Loading recorded calls…</p>;
-  else if (isError) body = <p className="text-sm text-destructive">Could not load the recorded calls.</p>;
+  else if (isPending) body = <p className="text-sm text-muted-foreground">Loading calls…</p>;
+  else if (isError) body = <p className="text-sm text-destructive">Could not load the calls.</p>;
   else if (!connected.length) body = <p className="text-sm text-muted-foreground">Call recording is not connected yet: the RingCentral, Zoom and Vonage keys go on the server.</p>;
-  else if (!data.calls.length) body = <p className="text-sm text-muted-foreground">No recorded calls with this number yet.</p>;
+  else if (!data.calls.length) body = <p className="text-sm text-muted-foreground">No calls with this number yet.</p>;
   else
     body = (
       <ul className="divide-y">
@@ -99,7 +101,7 @@ export function CallRecordings({ phones = [], heading = true }) {
   return (
     <section className="grid gap-2">
       <div className="flex items-center gap-2">
-        {heading ? <h3 className="text-sm font-semibold">Call recordings</h3> : null}
+        {heading ? <h3 className="text-sm font-semibold">Calls &amp; recordings</h3> : null}
         {connected.length && list.length ? (
           <Button type="button" size="sm" variant="ghost" className="ml-auto h-8" onClick={() => sync.mutate()} disabled={sync.isPending}>
             {sync.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />} Check for new

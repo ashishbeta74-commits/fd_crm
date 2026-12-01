@@ -19,6 +19,7 @@ import { RoundSelect } from '@/components/followups/round-select';
 import { useUpdateContact } from '@/hooks/use-contact-mutations';
 import { formatDate, formatDateWithDay, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const KINDS = {
   followUp: { label: 'Follow-up', icon: CalendarClock, iconClass: 'text-sky-600 dark:text-sky-400' },
@@ -59,10 +60,7 @@ function ContactCell({ contact, note }) {
           <span className="max-w-full truncate text-muted-foreground">{[contact.title, contact.companyName].filter(Boolean).join(' · ')}</span>
         ) : null}
         {phone ? (
-          <a href={`tel:${phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:underline">
-            <Phone className="size-3" aria-hidden="true" />
-            {phone}
-          </a>
+          <PhoneNumber value={phone} className="text-muted-foreground hover:text-foreground" icon={<Phone className="size-3" aria-hidden="true" />} />
         ) : null}
         <LinkedInIconLink url={contact.contactL1} />
       </div>

@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { WorkspaceDialog, valueText } from '@/components/workspace/workspace-dialog';
 import { useRemoveRow, useRemoveRows, useUpdateRow } from '@/components/workspace/use-workspace';
 import { useSelection } from '@/components/contacts/list/use-selection';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const Dash = () => <span className="text-muted-foreground">—</span>;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T/;
@@ -74,11 +75,7 @@ function Display({ field, value }) {
     );
   }
   if (/^[+(]?[\d\s().-]{7,}$/.test(s)) {
-    return (
-      <a href={`tel:${s.replace(/[^\d+]/g, '')}`} className="whitespace-nowrap hover:underline">
-        {s}
-      </a>
-    );
+    return <PhoneNumber value={s} />;
   }
   return (
     <span className={cn('block max-w-full', field.type === 'long' ? 'line-clamp-2 whitespace-pre-line' : 'truncate')} title={s}>

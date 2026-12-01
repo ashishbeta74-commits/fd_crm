@@ -21,8 +21,9 @@ const CallSchema = new Schema(
     from: { type: String, default: '' },
     to: { type: String, default: '' },
     agent: { type: String, default: '' }, // the team member's name / extension on the provider
+    result: { type: String, default: '' }, // RingCentral's outcome: Accepted, Missed, Voicemail, ...
     numbers: { type: [String], index: true }, // phoneKey(from), phoneKey(to)
-    audio: { type: String, default: '' }, // the provider's download URL (needs the provider token)
+    audio: { type: String, default: '' }, // the provider's download URL (needs the provider token); '' = not recorded
   },
   { timestamps: true },
 );

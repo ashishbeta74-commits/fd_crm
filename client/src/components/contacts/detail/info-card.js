@@ -11,6 +11,7 @@ import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DetailCard, DetailRow, DetailRows, EmptyNote, Muted, TOUCH_SM } from './detail-card';
 import { useClipped } from './use-clipped';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 // Same labels as the edit form so the two screens read alike (a row may override its label).
 const LABELS = Object.fromEntries(CONTACT_FIELD_GROUPS.flatMap((g) => g.fields.map((f) => [f.key, f.label])));
@@ -44,8 +45,8 @@ function ValueLink({ href, external = false, icon = null, tip, children }) {
 }
 
 const mailLink = (v) => <ValueLink href={`mailto:${v}`}>{v}</ValueLink>;
-// Keep digits and "+" so tel: works with formatted numbers like "+1 (555) 010-1234".
-const telLink = (v) => <ValueLink href={`tel:${v.replace(/[^\d+]/g, '')}`}>{v}</ValueLink>;
+// Tap to call, copy, and which phone system called it (components/calls/phone-number.js).
+const telLink = (v) => <PhoneNumber value={v} className="text-primary underline-offset-4" />;
 const websiteLink = (v) => (
   <ValueLink href={/^https?:\/\//i.test(v) ? v : `https://${v}`} external>
     {v}
