@@ -41,6 +41,25 @@ export function useCallAgain() {
 }
 
 /**
+ * Keeps the page where it is for a few seconds after a stage change: if it jumps up (the row re-rendering,
+ * a refetch) without the user scrolling, it goes straight back. Wheel / touch / keys hand control back.
+ */
+export function holdScroll(ms = 3000) {
+  const y = window.scrollY;
+  if (y < 200) return;
+  const check = setInterval(() => {
+    if (window.scrollY < y - 150) window.scrollTo(0, y);
+  }, 50);
+  const stop = () => {
+    clearInterval(check);
+    clearTimeout(timer);
+    for (const ev of ['wheel', 'touchmove', 'keydown']) window.removeEventListener(ev, stop);
+  };
+  const timer = setTimeout(stop, ms);
+  for (const ev of ['wheel', 'touchmove', 'keydown']) window.addEventListener(ev, stop, { passive: true });
+}
+
+/**
  * Compact stage dropdown showing the stage colour dot and, after repeated calls, the attempt number.
  * Given the `contact`, a call result offers "<result> again" on top, which records another attempt.
  */
@@ -52,6 +71,7 @@ export function StageSelect({ value, onChange, disabled, className, size = 'sm',
     <Select
       value={value}
       onValueChange={(v) => {
+        holdScroll();
         if (v === AGAIN) callAgain(contact).catch(() => {});
         else onChange(v);
       }}
@@ -68,7 +88,8 @@ export function StageSelect({ value, onChange, disabled, className, size = 'sm',
           ) : undefined}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      {/* popper: opens below the trigger instead of lining the list up over it, which can scroll the page */}
+      <SelectContent position="popper">
         {canRepeat ? (
           <>
             <SelectItem value={AGAIN}>
