@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { StatTile, formatCount } from '@/components/dashboard/stat-tile';
 import { BarList } from '@/components/dashboard/bar-list';
 import { EmptyState } from '@/components/dashboard/section-card';
+import { PhoneNumber } from '@/components/calls/phone-number';
 
 const HISTORY_DAYS = 14;
 const MAX_RANGE_DAYS = 366;
@@ -252,15 +253,18 @@ function PersonDrill({ pick, from, to, onClose }) {
         ) : (
           <ul className="divide-y text-sm">
             {data.contacts.map((c) => (
-              <li key={c._id}>
-                <Link href={`/contacts/${c._id}`} className="flex items-center gap-2 py-2 hover:underline">
-                  <span className="min-w-0 truncate font-medium">{c.name || 'Unnamed contact'}</span>
-                  {c.companyName ? <span className="min-w-0 truncate text-muted-foreground">{c.companyName}</span> : null}
-                  <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <li key={c._id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <Link href={`/contacts/${c._id}`} className="flex min-w-0 flex-col hover:underline">
+                  <span className="truncate font-medium">{c.name || 'Unnamed contact'}</span>
+                  {c.companyName ? <span className="truncate text-xs text-muted-foreground">{c.companyName}</span> : null}
+                </Link>
+                <span className="ml-auto flex shrink-0 items-center gap-3">
+                  <PhoneNumber value={c.contactMain || c.companyNo} className="text-xs text-primary" />
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className={cn('size-2 rounded-full', STAGE_STYLES[c.stage]?.dot)} aria-hidden="true" />
                     {STAGE_MAP[c.stage]?.label || c.stage}
                   </span>
-                </Link>
+                </span>
               </li>
             ))}
             {data.rows.map((r) => (

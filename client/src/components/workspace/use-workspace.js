@@ -22,6 +22,17 @@ export function useUpdateRow(key) {
   return useMutation({ mutationFn: ({ id, data }) => api.workspaces.update(key, id, data), onSuccess: invalidate, onError: showError });
 }
 
+/** One more call to a row (its Calls counter's button); the dashboards count it for whoever pressed it. */
+export function useLogRowCall(key) {
+  const invalidate = useInvalidateWorkspace(key);
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => api.workspaces.call(key, id),
+    onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['stats'] })]),
+    onError: showError,
+  });
+}
+
 export function useCreateRow(key) {
   const invalidate = useInvalidateWorkspace(key);
   return useMutation({ mutationFn: (data) => api.workspaces.create(key, data), onSuccess: invalidate, onError: showError });

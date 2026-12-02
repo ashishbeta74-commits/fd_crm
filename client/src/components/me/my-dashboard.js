@@ -398,7 +398,7 @@ function WorkspaceFeed({ feed, className }) {
                       <span className="font-normal text-muted-foreground"> · {page.label}</span>
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {e.kind === 'type' ? 'Reach-out type: ' : null}
+                      {e.kind === 'type' ? 'Reach-out type: ' : e.kind === 'call' ? 'Calls: ' : null}
                       {e.from || 'Not set'} → <span className="font-medium text-foreground">{e.to || 'Not set'}</span>
                       {e.reachType && e.kind !== 'type' ? <span> · by {e.reachType.toLowerCase()}</span> : null}
                     </p>

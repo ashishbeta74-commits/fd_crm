@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, ChevronsUpDown, Columns3, MoreHorizontal, Pencil, Trash2, TriangleAlert, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronsUpDown, Columns3, Loader2, MoreHorizontal, Pencil, PhoneCall, Trash2, TriangleAlert, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { daysFromToday, formatDate, pluralize } from '@/lib/format';
@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { WorkspaceDialog, valueText } from '@/components/workspace/workspace-dialog';
-import { useRemoveRow, useRemoveRows, useUpdateRow } from '@/components/workspace/use-workspace';
+import { useLogRowCall, useRemoveRow, useRemoveRows, useUpdateRow } from '@/components/workspace/use-workspace';
 import { useSelection } from '@/components/contacts/list/use-selection';
 import { PhoneNumber } from '@/components/calls/phone-number';
 
@@ -331,7 +331,35 @@ function columnsOf(ws) {
   return [first, ...visible.filter((f) => f !== first)];
 }
 
+/** The Calls counter: how many calls this row has had, and a button that logs one more (+1). */
+function CallCounter({ workspace: ws, field, item }) {
+  const call = useLogRowCall(ws.key);
+  const n = Number(item.values?.[field.key]) || 0;
+  return (
+    <div className="flex items-center gap-2">
+      <span className={cn('w-5 text-right tabular-nums', !n && 'text-muted-foreground')}>{n}</span>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-7 gap-1 px-2"
+        disabled={call.isPending}
+        onClick={(e) => {
+          e.stopPropagation();
+          call.mutate(item._id, { onSuccess: (r) => toast.success(`Call logged - ${Number(r.values?.[field.key]) || n + 1} so far`) });
+        }}
+        aria-label="Log a call"
+        title="Log a call (+1)"
+      >
+        {call.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <PhoneCall className="size-3.5" />}
+        +1
+      </Button>
+    </div>
+  );
+}
+
 function Cell({ workspace: ws, field, item, options }) {
+  if (field.counter) return <CallCounter workspace={ws} field={field} item={item} />;
   if (field.inline) return <EditableCell workspace={ws} item={item} field={field} options={options} />;
   return <Display field={field} value={item.values?.[field.key]} />;
 }

@@ -318,6 +318,28 @@ workspacesRouter.patch('/:key/:id', async (req, res) => {
   res.json({ ...out, sheetWrite });
 });
 
+// One more call to this row (the Calls counter's button): adds 1 to its counter field and records who called,
+// for My dashboard / the daily report (each press is a call). Marks the row edited, so imports leave it alone.
+workspacesRouter.post('/:key/:id/call', async (req, res) => {
+  const ws = req.ws;
+  const field = ws.fields.find((f) => f.counter);
+  if (!field) throw new HttpError(400, 'This page does not count calls');
+  const path = `values.${field.key}`;
+  const doc = await SheetRow.findOneAndUpdate(
+    { _id: req.params.id, workspace: ws.key },
+    [{ $set: { [path]: { $add: [{ $convert: { input: `${path}`, to: 'double', onError: 0, onNull: 0 } }, 1] }, editedAt: '$NOW', updatedBy: who(req) } }],
+    { new: true },
+  ).lean();
+  if (!doc) throw new HttpError(404, 'Row not found');
+  const n = doc.values[field.key];
+  if (ws.activity) {
+    const label = (ws.nameFields || []).map((k) => doc.values[k]).filter(Boolean).join(' ');
+    await WorkspaceEvent.create({ workspace: ws.key, rowId: doc._id, kind: 'call', label, from: String(n - 1), to: String(n), byId: req.user?._id || null });
+  }
+  delete doc.sheet;
+  res.json(doc);
+});
+
 workspacesRouter.delete('/:key/:id', async (req, res) => {
   const r = await SheetRow.findOneAndDelete({ _id: req.params.id, workspace: req.ws.key });
   if (!r) throw new HttpError(404, 'Row not found');

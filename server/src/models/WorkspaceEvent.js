@@ -8,8 +8,9 @@ const { Schema, model } = mongoose;
 const WorkspaceEventSchema = new Schema({
   workspace: { type: String, required: true },
   rowId: { type: Schema.Types.ObjectId, required: true },
-  // 'status': from / to are statuses; 'type': from / to are reach-out types (Call / Email / Text)
-  kind: { type: String, enum: ['status', 'type'], default: 'status' },
+  // 'status': from / to are statuses; 'type': from / to are reach-out types (Call / Email / Text);
+  // 'call': the row's Call button was pressed, from / to are the call count before / after
+  kind: { type: String, enum: ['status', 'type', 'call'], default: 'status' },
   // the row's name at the time (client / passenger), for the dashboard list
   label: { type: String, default: '' },
   from: { type: String, default: '' },

@@ -132,16 +132,20 @@ export async function personFeed(from, to, userId, limit = 200) {
 export async function workspaceCounts(from, to, userId = null) {
   const rows = await WorkspaceEvent.aggregate([
     { $match: { at: { $gte: dayRange(from).start, $lt: dayRange(to).end }, byId: userId || { $ne: null } } },
-    { $project: { byId: 1, workspace: 1, rowId: 1, reachType: 1, status: { $cond: [{ $eq: ['$kind', 'type'] }, null, '$to'] } } },
+    { $project: { byId: 1, workspace: 1, rowId: 1, reachType: 1, kind: 1, status: { $cond: [{ $in: ['$kind', ['type', 'call']] }, null, '$to'] } } },
   ]);
   const people = new Map();
   for (const e of rows) {
     const p = people.get(String(e.byId)) || {};
     people.set(String(e.byId), p);
-    const w = (p[e.workspace] ||= { total: 0, rows: new Set(), called: new Set(), byStatus: {}, byType: {} });
+    const w = (p[e.workspace] ||= { total: 0, rows: new Set(), called: new Set(), dials: 0, dialed: new Set(), byStatus: {}, byType: {} });
     w.total += 1;
     w.rows.add(String(e.rowId));
     if (SHEET_CALL_RESULTS[e.workspace]?.has(e.status)) w.called.add(String(e.rowId));
+    if (e.kind === 'call') {
+      w.dials += 1;
+      w.dialed.add(String(e.rowId));
+    }
     if (e.status !== null) w.byStatus[e.status || 'Not set'] = (w.byStatus[e.status || 'Not set'] || 0) + 1;
     if (e.reachType) (w.byType[e.reachType] ||= new Set()).add(String(e.rowId));
   }
@@ -150,7 +154,8 @@ export async function workspaceCounts(from, to, userId = null) {
     const shaped = { worked: 0, called: 0 };
     for (const [ws, w] of Object.entries(p)) {
       shaped.worked += w.rows.size;
-      shaped.called += w.called.size;
+      // every press of a row's Call button is a call; a row only given a call result (no press) counts once
+      shaped.called += w.dials + [...w.called].filter((r) => !w.dialed.has(r)).length;
       shaped[ws] = { total: w.total, rows: w.rows.size, byStatus: w.byStatus, byType: Object.fromEntries(Object.entries(w.byType).map(([t, s]) => [t, s.size])) };
     }
     out.set(by, shaped);
@@ -192,12 +197,12 @@ export async function personDrill(from, to, userId, metric) {
     sheets ? WorkspaceEvent.find({ byId: id, at: { $gte: dayRange(from).start, $lt: dayRange(to).end } }).sort({ at: -1 }).select('-_id workspace rowId kind label to at').lean() : [],
   ]);
   const ids = counts.get(String(id))?.ids?.[metric] || [];
-  const contacts = await Contact.find({ _id: { $in: ids } }).select('name companyName stage').sort({ name: 1 }).lean();
+  const contacts = await Contact.find({ _id: { $in: ids } }).select('name companyName stage contactMain companyNo').sort({ name: 1 }).lean();
   // one entry per sheet row (newest change first), the same rows the counts take
   const rows = new Map();
   for (const e of events) {
-    const status = e.kind === 'type' ? null : e.to;
-    if (metric === 'calls' && !SHEET_CALL_RESULTS[e.workspace]?.has(status)) continue;
+    const status = e.kind === 'call' ? `Call ${e.to}` : e.kind === 'type' ? null : e.to;
+    if (metric === 'calls' && e.kind !== 'call' && !SHEET_CALL_RESULTS[e.workspace]?.has(status)) continue;
     const key = `${e.workspace}:${e.rowId}`;
     if (!rows.has(key)) rows.set(key, { workspace: e.workspace, rowId: e.rowId, label: e.label, status: status || '', at: e.at });
   }

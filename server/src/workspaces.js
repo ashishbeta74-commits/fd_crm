@@ -266,6 +266,9 @@ WORKSPACES.push({
     { key: 'ref', label: 'Ref', headers: ['ref'], type: 'text', search: true, sort: true, width: 'w-28' },
     // set in the CRM; the import starts a price check at New (Booked when it was booked)
     { key: 'followUp', label: 'Follow-up', headers: ['followup'], type: 'enum', filter: true, sort: true, inline: true, options: ['New', 'Contacted', 'No answer', 'Wrong number', 'Not interested', 'Booked'], width: 'w-36' },
+    // calls made to this person: the row's Call button adds one (POST /api/workspaces/:key/:id/call), which also
+    // counts as a call for whoever pressed it on My dashboard and the daily report
+    { key: 'calls', label: 'Calls', headers: ['calls'], type: 'number', sort: true, counter: true, width: 'w-28' },
     // the BookMyCar promo code this person claimed (scripts/import-promo-claims.js); empty = not from a promo
     { key: 'promo', label: 'Promo code', headers: ['promocode'], type: 'text', filter: 'has', search: true, width: 'w-32' },
     // set in the CRM: the discount the team offers this person, typed as a percent or an amount ("10%", "$25");
