@@ -269,6 +269,8 @@ WORKSPACES.push({
     // calls made to this person: the row's Call button adds one (POST /api/workspaces/:key/:id/call), which also
     // counts as a call for whoever pressed it on My dashboard and the daily report
     { key: 'calls', label: 'Calls', headers: ['calls'], type: 'number', sort: true, counter: true, width: 'w-28' },
+    // the team's note on this price check - next to the follow-up so it is easy to add (click the cell)
+    { key: 'note', label: 'Note', headers: ['note', 'notes'], type: 'long', search: true, inline: true, width: 'w-72' },
     // the BookMyCar promo code this person claimed (scripts/import-promo-claims.js); empty = not from a promo
     { key: 'promo', label: 'Promo code', headers: ['promocode'], type: 'text', filter: 'has', search: true, width: 'w-32' },
     // set in the CRM: the discount the team offers this person, typed as a percent or an amount ("10%", "$25");
@@ -292,7 +294,6 @@ WORKSPACES.push({
     { key: 'bookedAt', label: 'Booked at (NY)', headers: ['bookedat'], type: 'text', width: 'w-36' },
     { key: 'paid', label: 'Paid ($)', headers: ['paid'], type: 'number', sort: true, width: 'w-24' },
     { key: 'bookingStatus', label: 'Booking status', headers: ['bookingstatus'], type: 'text', filter: true, width: 'w-32' },
-    { key: 'note', label: 'Note', headers: ['note', 'notes'], type: 'long', search: true, inline: true, width: 'w-72' },
   ],
 });
 

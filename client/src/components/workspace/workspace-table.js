@@ -53,7 +53,7 @@ function expiryClass(d) {
 
 /** A cell's display: dates formatted, emails / phones linked, everything else as text. */
 function Display({ field, value }) {
-  if (value == null || value === '') return <Dash />;
+  if (value == null || value === '') return field.type === 'long' && field.inline ? <span className="text-xs whitespace-nowrap text-muted-foreground">+ Add {field.label.toLowerCase()}</span> : <Dash />;
   const s = String(value);
   if (field.type === 'date' && ISO_DATE.test(s)) {
     const cls = isExpiry(field) ? expiryClass(s) : '';
