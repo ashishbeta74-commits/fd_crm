@@ -30,15 +30,16 @@ const COLUMNS = [
   { key: 'company', label: 'Company', sort: 'companyName' },
   { key: 'email', label: 'Email' },
   { key: 'phone', label: 'Phone' },
+  // stage right beside the phone (the caller dials, then sets it), follow-up next to it
+  { key: 'stage', label: 'Stage', sort: 'stage' },
+  { key: 'followUp', label: 'Follow-up', sort: 'followUp' },
   { key: 'category', label: 'Type', sort: 'category' },
   { key: 'priority', label: 'Priority', sort: 'priorityRank' },
   { key: 'tags', label: 'Tags' },
   { key: 'booking', label: 'Booking', sort: 'booking.date' },
   { key: 'lastContact', label: 'Last contact', sort: 'lastContactedAt' },
   { key: 'updated', label: 'Updated', sort: 'updatedAt' },
-  // the working columns sit together at the right end: follow-up beside the stage, then lead quality
-  { key: 'followUp', label: 'Follow-up', sort: 'followUp' },
-  { key: 'stage', label: 'Stage', sort: 'stage' },
+  // when the stage last changed, then lead quality, at the right end
   { key: 'stageSince', label: 'In stage since', sort: 'stageChangedAt' },
   { key: 'leadQuality', label: 'Lead quality', sort: 'leadQuality' },
 ];
@@ -151,6 +152,36 @@ function ContactRow({ contact: c, selected, onToggle, onStageChange }) {
         )}
       </TableCell>
       <TableCell>
+        {/* Log call sits beside the stage: it is the action the team reaches for most. */}
+        <div className="flex items-center gap-1.5">
+          {/* The trigger shows the stage label itself, so no tooltip here. */}
+          {/* Not disabled while a save is in flight: the new stage is already showing (the edit is
+              applied to the cache first), so freezing every row's dropdown for a second only gets in the way. */}
+          <StageSelect value={c.stage} contact={c} onChange={(stage) => onStageChange(c, stage)} className="w-40" />
+          <LogCallButton contact={c} compact />
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="grid justify-items-start gap-1">
+          {c.followUp ? (
+            <div className={cn(overdue && 'text-destructive')} suppressHydrationWarning>
+              <div>{formatDate(c.followUp)}</div>
+              <div className={cn('text-xs', overdue ? 'text-destructive' : 'text-muted-foreground')} suppressHydrationWarning>
+                {relativeDay(c.followUp)}
+                {c.followUpCount ? ` · ${c.followUpCount} done` : ''}
+              </div>
+            </div>
+          ) : c.followUpCount ? (
+            <div className="text-xs text-muted-foreground">{c.followUpCount} done</div>
+          ) : null}
+          {/* One round per click: counts the follow-up and asks for the next date; "Remove" takes the last one back. */}
+          <div className="flex flex-wrap gap-1">
+            <AddFollowUpButton contact={c} size="xs" className="h-6 px-1.5 text-[11px]" />
+            <RemoveFollowUpButton contact={c} size="xs" className="h-6 px-1.5 text-[11px]" />
+          </div>
+        </div>
+      </TableCell>
+      <TableCell>
         <CategoryBadge category={c.category} emptyLabel="—" withTooltip />
       </TableCell>
       <TableCell>
@@ -179,36 +210,6 @@ function ContactRow({ contact: c, selected, onToggle, onStageChange }) {
       </TableCell>
       <TableCell className="text-muted-foreground" suppressHydrationWarning>
         {timeAgo(c.updatedAt)}
-      </TableCell>
-      <TableCell>
-        <div className="grid justify-items-start gap-1">
-          {c.followUp ? (
-            <div className={cn(overdue && 'text-destructive')} suppressHydrationWarning>
-              <div>{formatDate(c.followUp)}</div>
-              <div className={cn('text-xs', overdue ? 'text-destructive' : 'text-muted-foreground')} suppressHydrationWarning>
-                {relativeDay(c.followUp)}
-                {c.followUpCount ? ` · ${c.followUpCount} done` : ''}
-              </div>
-            </div>
-          ) : c.followUpCount ? (
-            <div className="text-xs text-muted-foreground">{c.followUpCount} done</div>
-          ) : null}
-          {/* One round per click: counts the follow-up and asks for the next date; "Remove" takes the last one back. */}
-          <div className="flex flex-wrap gap-1">
-            <AddFollowUpButton contact={c} size="xs" className="h-6 px-1.5 text-[11px]" />
-            <RemoveFollowUpButton contact={c} size="xs" className="h-6 px-1.5 text-[11px]" />
-          </div>
-        </div>
-      </TableCell>
-      <TableCell>
-        {/* Log call sits beside the stage: it is the action the team reaches for most. */}
-        <div className="flex items-center gap-1.5">
-          {/* The trigger shows the stage label itself, so no tooltip here. */}
-          {/* Not disabled while a save is in flight: the new stage is already showing (the edit is
-              applied to the cache first), so freezing every row's dropdown for a second only gets in the way. */}
-          <StageSelect value={c.stage} contact={c} onChange={(stage) => onStageChange(c, stage)} className="w-40" />
-          <LogCallButton contact={c} compact />
-        </div>
       </TableCell>
       <TableCell className="text-muted-foreground" suppressHydrationWarning>
         {c.stageChangedAt ? (
