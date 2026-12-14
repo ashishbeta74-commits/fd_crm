@@ -264,6 +264,8 @@ WORKSPACES.push({
   keepDeleted: true,
   fields: [
     { key: 'ref', label: 'Ref', headers: ['ref'], type: 'text', search: true, sort: true, width: 'w-28' },
+    // phone first, right beside the follow-up status the caller changes
+    { key: 'phone', label: 'Phone', headers: ['phone'], type: 'phone', filter: 'has', search: true, inline: true, width: 'w-40' },
     // set in the CRM; the import starts a price check at New (Booked when it was booked)
     { key: 'followUp', label: 'Follow-up', headers: ['followup'], type: 'enum', filter: true, sort: true, inline: true, options: ['New', 'Contacted', 'No answer', 'Wrong number', 'Not interested', 'Booked'], width: 'w-36' },
     // calls made to this person: the row's Call button adds one (POST /api/workspaces/:key/:id/call), which also
@@ -278,7 +280,6 @@ WORKSPACES.push({
     { key: 'discount', label: 'Discount', headers: ['discount'], type: 'text', filter: true, sort: true, inline: true, placeholder: '10% or $25', width: 'w-28' },
     { key: 'checkDate', label: 'Checked on', headers: ['pricecheck', 'pricecheckday', 'checkedon'], type: 'date', sort: true },
     { key: 'checkTime', label: 'Time (NY)', headers: ['checktime', 'pricechecktime'], type: 'text', width: 'w-20' },
-    { key: 'phone', label: 'Phone', headers: ['phone'], type: 'phone', filter: 'has', search: true, inline: true, width: 'w-40' },
     { key: 'email', label: 'Email', headers: ['email'], type: 'email', filter: 'has', search: true, inline: true, width: 'w-56' },
     { key: 'trip', label: 'Trip', headers: ['trip'], type: 'text', filter: true, width: 'w-24' },
     { key: 'pickup', label: 'Pickup', headers: ['pickup'], type: 'text', search: true, width: 'w-64' },
